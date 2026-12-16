@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda 3 Hermanos — Sistema de gestión de inventario y operaciones</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body class="bg-[#faf8f5] text-stone-800 min-h-screen antialiased selection:bg-amber-200/70 selection:text-stone-900">
+
+  <!-- Encabezado sobrio y amigable -->
+  <header class="border-b border-stone-200/90 bg-white/95 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
+          Tienda 3 Hermanos
+        </h1>
+        <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+          Sistema de gestión de inventario, movimientos y análisis comercial
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notificaciones -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+    <!-- ===================================================================== -->
+    <!-- DASHBOARD: SOLO LAS 4 TARJETAS DE NAVEGACIÓN                        -->
+    <!-- ===================================================================== -->
+    <section id="dashboard-view" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <button data-nav="sku" class="dash-card group text-left p-6 rounded-2xl bg-white hover:bg-amber-50/40 border border-stone-200/90 hover:border-amber-400 transition-all cursor-pointer shadow-sm hover:shadow-md">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100/80 text-amber-800">
+              01 · Catálogo
+            </span>
+            <span class="text-stone-400 group-hover:text-amber-700 transition">→</span>
+          </div>
+          <h2 class="text-lg font-bold text-stone-900 group-hover:text-amber-900 transition">Gestión de SKU</h2>
+          <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
+            Crea, edita y administra productos, unidades base, manipulación y precios.
+          </p>
+          <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
+            <span class="text-stone-500">Ítems registrados</span>
+            <span id="dash-total-skus" class="font-bold text-amber-800">0</span>
+          </div>
+        </button>
+
+        <button data-nav="movimientos" class="dash-card group text-left p-6 rounded-2xl bg-white hover:bg-teal-50/40 border border-stone-200/90 hover:border-teal-400 transition-all cursor-pointer shadow-sm hover:shadow-md">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-100/80 text-teal-800">
+              02 · Operaciones
+            </span>
+            <span class="text-stone-400 group-hover:text-teal-700 transition">→</span>
+          </div>
+          <h2 class="text-lg font-bold text-stone-900 group-hover:text-teal-900 transition">Movimientos de Inventario</h2>
+          <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
+            Registra ingresos y egresos con disponibilidad en tiempo real y pesos/empaques.
+          </p>
+          <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
+            <span class="text-stone-500">Movimientos realizados</span>
+            <span id="dash-total-movs" class="font-bold text-teal-800">0</span>
+          </div>
+        </button>
+
+        <button data-nav="stock" class="dash-card group text-left p-6 rounded-2xl bg-white hover:bg-sky-50/40 border border-stone-200/90 hover:border-sky-400 transition-all cursor-pointer shadow-sm hover:shadow-md">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-100/80 text-sky-800">
+              03 · Existencias
+            </span>
+            <span class="text-stone-400 group-hover:text-sky-700 transition">→</span>
+          </div>
+          <h2 class="text-lg font-bold text-stone-900 group-hover:text-sky-900 transition">Consulta de Stock Actual</h2>
+          <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
+            Revisa saldos vigentes, desglose por manipulación, valorización y alertas.
+          </p>
+          <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
+            <span class="text-stone-500">Alertas / Quiebres de stock</span>
+            <span id="dash-alertas-stock" class="font-bold text-sky-800">0</span>
+          </div>
+        </button>
+
+        <button data-nav="analytics" class="dash-card group text-left p-6 rounded-2xl bg-white hover:bg-orange-50/40 border border-stone-200/90 hover:border-orange-400 transition-all cursor-pointer shadow-sm hover:shadow-md">
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-orange-100/80 text-orange-800">
+              04 · Indicadores
+            </span>
+            <span class="text-stone-400 group-hover:text-orange-700 transition">→</span>
+          </div>
+          <h2 class="text-lg font-bold text-stone-900 group-hover:text-orange-900 transition">Análisis Logístico y KPIs</h2>
+          <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
+            Rotación, cobertura, ROP, pronósticos, clasificación ABC y rentabilidad.
+          </p>
+          <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
+            <span class="text-stone-500">Valor al costo</span>
+            <span id="dash-valor-inv" class="font-bold text-orange-800">$0.00</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 1: GESTIÓN DE SKU -->
+    <!-- ===================================================================== -->
+    <section id="view-sku" class="module-view hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
+          ← Dashboard
+        </button>
+        <button id="btn-sync-seed" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer">
+          Restaurar 50 SKUs y Simulación 30/11–13/12
+        </button>
+      </div>
+
+      <!-- Registrar / Editar SKU -->
+      <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 id="sku-form-title" class="text-lg font-bold text-stone-900">Registrar Nuevo SKU</h2>
+            <p class="text-xs text-stone-500">Configura unidad base (`umed`), unidad de manipulación, factor, costos y precios de venta.</p>
+          </div>
+          <button id="btn-cancel-edit-sku" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer">
+            Cancelar Edición
+          </button>
+        </div>
+
+        <form id="sku-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <input type="hidden" id="sku-edit-id" />
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Código Único SKU *</label>
+            <input id="sku-codigo" type="text" required placeholder="Ej. LAC-006" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-stone-600 mb-1">Nombre / Descripción del Producto *</label>
+            <input id="sku-nombre" type="text" required placeholder="Ej. Yogurt Natural Vaso 180 g" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Categoría *</label>
+            <input id="sku-categoria" type="text" required list="lista-categorias" placeholder="Ej. Lácteos y Huevos" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+            <datalist id="lista-categorias">
+              <option value="Bebidas"></option>
+              <option value="Snacks y Dulces"></option>
+              <option value="Congelados y Embutidos"></option>
+              <option value="Abarrotes Secos"></option>
+              <option value="Granos y Básicos"></option>
+              <option value="Conservas"></option>
+              <option value="Condimentos y Salsas"></option>
+              <option value="Aceites y Grasas"></option>
+              <option value="Lácteos y Huevos"></option>
+              <option value="Limpieza y Hogar"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Unidad Base (`umed`) *</label>
+            <select id="sku-umed" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none">
+              <option value="unidad">unidad</option>
+              <option value="lb">lb</option>
+              <option value="kg">kg</option>
+              <option value="litro">litro</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Unidad de Manipulación *</label>
+            <input id="sku-unid-manip" type="text" required list="lista-manip" placeholder="Ej. CAJA, PACA, KG, QUINTAL" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 uppercase focus:border-amber-500 focus:bg-white focus:outline-none" />
+            <datalist id="lista-manip">
+              <option value="CAJA"></option>
+              <option value="PACA"></option>
+              <option value="PACK"></option>
+              <option value="QUINTAL"></option>
+              <option value="SACO"></option>
+              <option value="CUBETA"></option>
+              <option value="KG"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Cant. por Und. Manipulación *</label>
+            <input id="sku-factor" type="number" step="0.0001" min="0.0001" required value="1" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Stock Inicial (en `umed`) *</label>
+            <input id="sku-stock-inicial" type="number" step="0.0001" min="0" required value="0" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Costo Unitario ($ / `umed`) *</label>
+            <input id="sku-costo" type="number" step="0.0001" min="0" required value="0.00" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">PVP Unitario ($ / `umed`) *</label>
+            <input id="sku-pvp-unit" type="number" step="0.0001" min="0" required value="0.00" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">PVP x Und. Manipulación ($) *</label>
+            <input id="sku-pvp-manip" type="number" step="0.0001" min="0" required value="0.00" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Lead Time Proveedor (días) *</label>
+            <input id="sku-lead-time" type="number" step="1" min="0" required value="2" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Stock Mínimo Seguridad (`umed`) *</label>
+            <input id="sku-stock-min" type="number" step="0.0001" min="0" required value="10" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-3 flex items-end justify-end">
+            <button id="btn-submit-sku" type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer shadow-sm">
+              Guardar SKU
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Catálogo Maestro de Productos -->
+      <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="text-base font-bold text-stone-900">Catálogo Maestro de Productos</h3>
+          <div class="flex flex-wrap gap-2">
+            <input id="sku-search" type="text" placeholder="Buscar por código, nombre o categoría..." class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 w-64 focus:border-amber-500 focus:bg-white focus:outline-none" />
+            <select id="sku-filter-cat" class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none">
+              <option value="">Todas las categorías</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-500 uppercase tracking-wider">
+                <th class="py-3 px-3">SKU</th>
+                <th class="py-3 px-3">Descripción</th>
+                <th class="py-3 px-3">Categoría</th>
+                <th class="py-3 px-3">Und. Manip.</th>
+                <th class="py-3 px-3 text-right">Cant. x Manip.</th>
+                <th class="py-3 px-3">umed</th>
+                <th class="py-3 px-3 text-right">Costo Unit.</th>
+                <th class="py-3 px-3 text-right">PVP Unit.</th>
+                <th class="py-3 px-3 text-right">PVP x Manip.</th>
+                <th class="py-3 px-3 text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="sku-table-body" class="divide-y divide-stone-100 text-stone-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 2: MOVIMIENTOS DE INVENTARIO                                    -->
+    <!-- ===================================================================== -->
+    <section id="view-movimientos" class="module-view hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
+          ← Dashboard
+        </button>
+        <span class="text-xs text-stone-500">Período simulado: <strong class="text-stone-700">30/11/2026 – 13/12/2026</strong></span>
+      </div>
+
+      <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm">
+        <div class="mb-5">
+          <h2 class="text-lg font-bold text-stone-900">Registrar Movimiento de Inventario</h2>
+          <p class="text-xs text-stone-500">Consulta el stock disponible en tiempo real y opera en unidad base o unidad de manipulación.</p>
+        </div>
+
+        <form id="mov-form" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Tipo de Movimiento *</label>
+              <select id="mov-tipo" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none">
+                <option value="EGRESO">EGRESO (Venta / Salida)</option>
+                <option value="INGRESO">INGRESO (Compra / Entrada)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Fecha del Movimiento *</label>
+              <input id="mov-fecha" type="datetime-local" required class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-stone-600 mb-1">Producto / SKU *</label>
+              <select id="mov-sku-select" required class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none"></select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Operar en Unidad *</label>
+              <select id="mov-unidad-modo" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none">
+                <option value="INDIVIDUAL">Unidad Base (`umed`)</option>
+                <option value="MANIPULACION">Unidad de Manipulación</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Cantidad *</label>
+              <input id="mov-cantidad" type="number" step="0.0001" min="0.0001" required placeholder="Ej. 0.5, 1, 10" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+            </div>
+
+            <div id="mov-peso-shortcuts" class="sm:col-span-2 hidden">
+              <span class="block text-[11px] text-stone-500 mb-1.5">Atajos rápidos en libras (venta al mostrador):</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-qty="0.25" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">1/4 lb (0.25)</button>
+                <button type="button" data-qty="0.5" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">1/2 lb (0.50)</button>
+                <button type="button" data-qty="0.75" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">3/4 lb (0.75)</button>
+                <button type="button" data-qty="1" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">1 lb (1.00)</button>
+                <button type="button" data-qty="2" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">2 lb (2.00)</button>
+              </div>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-stone-600 mb-1">Referencia / Comprobante</label>
+              <input id="mov-referencia" type="text" placeholder="Ej. VTA-3H-001 o CMP-3H-001" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-[#faf8f5] border border-stone-200/90 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-stone-200 pb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-teal-800">Stock en Tiempo Real</span>
+                <span id="mov-rt-sku" class="text-xs font-mono text-stone-500">---</span>
+              </div>
+
+              <div>
+                <div class="text-xs text-stone-500">Disponible en almacén</div>
+                <div id="mov-rt-stock-base" class="text-2xl font-bold text-stone-900 mt-0.5">0</div>
+                <div id="mov-rt-stock-manip" class="text-xs text-teal-800 mt-0.5">Equivalente: ---</div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-stone-200/80 text-xs">
+                <div class="p-3 rounded-xl bg-white border border-stone-200/80">
+                  <div class="text-stone-500">Equivalencia Base</div>
+                  <div id="mov-calc-base" class="font-bold text-stone-900 mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-xl bg-white border border-stone-200/80">
+                  <div class="text-stone-500">Monto Estimado ($)</div>
+                  <div id="mov-calc-monto" class="font-bold text-teal-800 mt-0.5">$0.00</div>
+                </div>
+              </div>
+
+              <div id="mov-stock-warning" class="hidden p-2.5 rounded-xl text-xs bg-rose-50 border border-rose-200 text-rose-800">
+                La cantidad a egresar supera el stock disponible.
+              </div>
+            </div>
+
+            <button id="btn-submit-mov" type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-teal-700 hover:bg-teal-800 text-white transition cursor-pointer shadow-sm">
+              Registrar Movimiento
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="text-base font-bold text-stone-900">Historial de Movimientos</h3>
+          <div class="flex flex-wrap gap-2">
+            <select id="mov-filter-tipo" class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900">
+              <option value="">Todos los tipos</option>
+              <option value="INGRESO">Solo Ingresos</option>
+              <option value="EGRESO">Solo Egresos</option>
+            </select>
+            <input id="mov-filter-search" type="text" placeholder="Filtrar SKU, producto o referencia..." class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 w-60" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-500 uppercase tracking-wider">
+                <th class="py-3 px-3">Fecha</th>
+                <th class="py-3 px-3">Tipo</th>
+                <th class="py-3 px-3">SKU / Producto</th>
+                <th class="py-3 px-3 text-right">Cant. Operada</th>
+                <th class="py-3 px-3 text-right">Cant. Base (`umed`)</th>
+                <th class="py-3 px-3 text-right">Valor ($)</th>
+                <th class="py-3 px-3">Referencia</th>
+              </tr>
+            </thead>
+            <tbody id="mov-table-body" class="divide-y divide-stone-100 text-stone-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 3: CONSULTA DE STOCK ACTUAL                                    -->
+    <!-- ===================================================================== -->
+    <section id="view-stock" class="module-view hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
+          ← Dashboard
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-stone-500">Valorización al Costo</div>
+          <div id="stock-kpi-costo" class="text-xl font-bold text-stone-900 mt-1">$0.00</div>
+        </div>
+        <div class="bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-stone-500">Valorización Potencial PVP</div>
+          <div id="stock-kpi-pvp" class="text-xl font-bold text-sky-800 mt-1">$0.00</div>
+        </div>
+        <div class="bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-stone-500">Stock Bajo (≤ Mínimo)</div>
+          <div id="stock-kpi-bajo" class="text-xl font-bold text-amber-700 mt-1">0</div>
+        </div>
+        <div class="bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm">
+          <div class="text-xs text-stone-500">Quiebre de Stock (= 0)</div>
+          <div id="stock-kpi-quiebre" class="text-xl font-bold text-rose-700 mt-1">0</div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-stone-900">Consolidado de Stock Actual</h2>
+            <p class="text-xs text-stone-500">
+              <span class="text-emerald-700 font-semibold">Óptimo</span> ·
+              <span class="text-amber-700 font-semibold">Stock Bajo</span> ·
+              <span class="text-rose-700 font-semibold">Quiebre</span>
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="stock-filter-estado" class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900">
+              <option value="">Todos los estados</option>
+              <option value="OPTIMO">Stock Óptimo</option>
+              <option value="BAJO">Stock Bajo</option>
+              <option value="QUIEBRE">Quiebre de Stock</option>
+            </select>
+            <input id="stock-filter-search" type="text" placeholder="Buscar SKU o producto..." class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 w-56" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-stone-200 text-stone-500 uppercase tracking-wider">
+                <th class="py-3 px-3">Estado</th>
+                <th class="py-3 px-3">SKU</th>
+                <th class="py-3 px-3">Producto</th>
+                <th class="py-3 px-3 text-right">Stock Inicial</th>
+                <th class="py-3 px-3 text-right">Ingresos</th>
+                <th class="py-3 px-3 text-right">Egresos</th>
+                <th class="py-3 px-3 text-right">Stock Actual</th>
+                <th class="py-3 px-3">Desglose Manipulación</th>
+                <th class="py-3 px-3 text-right">Val. Costo ($)</th>
+                <th class="py-3 px-3 text-right">Val. PVP ($)</th>
+              </tr>
+            </thead>
+            <tbody id="stock-table-body" class="divide-y divide-stone-100 text-stone-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 4: ANÁLISIS LOGÍSTICO Y KPIs                                    -->
+    <!-- ===================================================================== -->
+    <section id="view-analytics" class="module-view hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
+          ← Dashboard
+        </button>
+        <span class="text-xs text-stone-500">Base analítica: 14 días (30/11/2026 – 13/12/2026)</span>
+      </div>
+
+      <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm">
+        <h2 class="text-lg font-bold text-stone-900">Análisis Logístico, Pronósticos y KPIs Financieros</h2>
+        <p class="text-xs text-stone-500 mt-1">
+          Listo para integrar el motor matemático completo con los datos simulados de las dos semanas de Tienda 3 Hermanos.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
