@@ -4,9 +4,10 @@ import { SEED_PRODUCTOS, SEED_MOVIMIENTOS_SIMULADOS } from "../data/seedCatalog.
 const LOCAL_SKU_KEY = "tienda3h_productos_v1";
 const LOCAL_MOV_KEY = "tienda3h_movimientos_v1";
 
-function buildSimulatedState() {
+function buildInitialData() {
   const productos = SEED_PRODUCTOS.map((item, idx) => ({
     ...item,
+    stock_minimo: Number(item.stock_minimo || 0),
     id: `sku-3h-${idx + 1}`,
     created_at: "2026-11-30T08:00:00-05:00"
   }));
@@ -33,7 +34,7 @@ function buildSimulatedState() {
 
     if (raw.tipo === "INGRESO") {
       prod.stock_actual = Number((Number(prod.stock_actual) + cantBase).toFixed(4));
-    } else if (raw.tipo === "EGRESO") {
+    } else {
       prod.stock_actual = Math.max(0, Number((Number(prod.stock_actual) - cantBase).toFixed(4)));
     }
 
@@ -46,7 +47,6 @@ function buildSimulatedState() {
       cantidad_base: cantBase,
       precio_unitario_aplicado: precioAplicado,
       valor_total_movimiento: valorTotal,
-      referencia: raw.referencia,
       fecha_movimiento: raw.fecha_movimiento,
       created_at: raw.fecha_movimiento
     });
@@ -55,16 +55,16 @@ function buildSimulatedState() {
   return { productos, movimientos };
 }
 
-function ensureLocalSeed() {
+function ensureLocalData() {
   if (!localStorage.getItem(LOCAL_SKU_KEY) || !localStorage.getItem(LOCAL_MOV_KEY)) {
-    const { productos, movimientos } = buildSimulatedState();
+    const { productos, movimientos } = buildInitialData();
     localStorage.setItem(LOCAL_SKU_KEY, JSON.stringify(productos));
     localStorage.setItem(LOCAL_MOV_KEY, JSON.stringify(movimientos));
   }
 }
 
 export function getLocalSkus() {
-  ensureLocalSeed();
+  ensureLocalData();
   return JSON.parse(localStorage.getItem(LOCAL_SKU_KEY) || "[]");
 }
 
@@ -89,6 +89,7 @@ export async function createProducto(payload) {
     ...payload,
     codigo_sku: payload.codigo_sku.trim().toUpperCase(),
     unidad_manipulacion: payload.unidad_manipulacion.trim().toUpperCase(),
+    stock_minimo: Number(payload.stock_minimo ?? 0),
     stock_actual: Number(payload.stock_inicial ?? 0)
   };
 
@@ -113,6 +114,9 @@ export async function createProducto(payload) {
 }
 
 export async function updateProducto(id, payload) {
+  const list = getLocalSkus();
+  const existing = list.find((p) => p.id === id);
+
   const cleanUpdate = {
     codigo_sku: payload.codigo_sku.trim().toUpperCase(),
     nombre: payload.nombre.trim(),
@@ -124,7 +128,7 @@ export async function updateProducto(id, payload) {
     precio_venta_unidad: Number(payload.precio_venta_unidad),
     precio_venta_manipulacion: Number(payload.precio_venta_manipulacion),
     lead_time_dias: Number(payload.lead_time_dias),
-    stock_minimo: Number(payload.stock_minimo)
+    stock_minimo: Number(payload.stock_minimo ?? existing?.stock_minimo ?? 0)
   };
 
   if (isSupabaseConnected()) {
@@ -138,7 +142,6 @@ export async function updateProducto(id, payload) {
     return data;
   }
 
-  const list = getLocalSkus();
   const idx = list.findIndex((p) => p.id === id);
   if (idx === -1) throw new Error("Producto no encontrado.");
   list[idx] = { ...list[idx], ...cleanUpdate };
@@ -158,12 +161,12 @@ export async function deleteProducto(id) {
   return true;
 }
 
-export async function restaurarSimulacion3Hermanos() {
+export async function reiniciarCatalogoBase() {
   if (!isSupabaseConnected()) {
-    const { productos, movimientos } = buildSimulatedState();
+    const { productos, movimientos } = buildInitialData();
     localStorage.setItem(LOCAL_SKU_KEY, JSON.stringify(productos));
     localStorage.setItem(LOCAL_MOV_KEY, JSON.stringify(movimientos));
     return true;
   }
-  throw new Error("En modo Supabase conectado, gestiona la semilla desde el SQL Editor.");
+  throw new Error("Con Supabase conectado, administra los datos desde la base de datos.");
 }
