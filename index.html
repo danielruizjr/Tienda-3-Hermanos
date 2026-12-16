@@ -24,11 +24,9 @@
           Sistema de gestión de inventario, movimientos y análisis comercial
         </p>
       </div>
-
-      <span id="db-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200">
-        <span class="w-2 h-2 rounded-full bg-teal-600"></span>
-        Operación Activa
-      </span>
+      <div id="db-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-600 border border-stone-200">
+        <span class="w-2 h-2 rounded-full bg-stone-400"></span>Operación Local
+      </div>
     </div>
   </header>
 
@@ -65,10 +63,10 @@
           </div>
           <h2 class="text-lg font-bold text-stone-900 group-hover:text-teal-900 transition">Movimientos de Inventario</h2>
           <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
-            Registra ingresos y egresos con disponibilidad en tiempo real y conversión de unidades.
+            Registra ingresos y egresos con disponibilidad en tiempo real y pesos/empaques.
           </p>
           <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
-            <span class="text-stone-500">Movimientos registrados</span>
+            <span class="text-stone-500">Movimientos realizados</span>
             <span id="dash-total-movs" class="font-bold text-teal-800">0</span>
           </div>
         </button>
@@ -85,7 +83,7 @@
             Revisa saldos vigentes, desglose por manipulación, valorización y alertas.
           </p>
           <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
-            <span class="text-stone-500">Alertas / Quiebres</span>
+            <span class="text-stone-500">Alertas / Quiebres de stock</span>
             <span id="dash-alertas-stock" class="font-bold text-sky-800">0</span>
           </div>
         </button>
@@ -99,7 +97,7 @@
           </div>
           <h2 class="text-lg font-bold text-stone-900 group-hover:text-orange-900 transition">Análisis Logístico y KPIs</h2>
           <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
-            Rotación, cobertura, seguridad/ROP, pronósticos, clasificación ABC y rentabilidad.
+            Rotación, cobertura, stock de seguridad, ROP, pronósticos, ABC y rentabilidad.
           </p>
           <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
             <span class="text-stone-500">Valor al costo</span>
@@ -116,7 +114,7 @@
           ← Dashboard
         </button>
         <button id="btn-sync-seed" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer">
-          Reiniciar Catálogo Base (50 SKUs)
+          Restaurar Catálogo Base (50 SKUs)
         </button>
       </div>
 
@@ -215,7 +213,7 @@
             <input id="sku-lead-time" type="number" step="1" min="0" required value="2" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
           </div>
 
-          <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-end pt-1">
+          <div class="sm:col-span-2 lg:col-span-4 flex items-end justify-end">
             <button id="btn-submit-sku" type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer shadow-sm">
               Guardar SKU
             </button>
@@ -267,7 +265,7 @@
       <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm">
         <div class="mb-5">
           <h2 class="text-lg font-bold text-stone-900">Registrar Movimiento de Inventario</h2>
-          <p class="text-xs text-stone-500">Escribe el código o nombre del SKU para seleccionar y operar en unidad base o unidad de manipulación.</p>
+          <p class="text-xs text-stone-500">Consulta el stock disponible en tiempo real y opera en unidad base o unidad de manipulación.</p>
         </div>
 
         <form id="mov-form" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -285,11 +283,21 @@
               <input id="mov-fecha" type="datetime-local" required class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
             </div>
 
+            <!-- Selector de SKU con escritura y resultados similares -->
             <div class="sm:col-span-2 relative">
-              <label class="block text-xs font-medium text-stone-600 mb-1">Buscar y Seleccionar SKU *</label>
-              <input id="mov-sku-search" type="text" autocomplete="off" placeholder="Escribe código SKU o nombre del producto..." class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
-              <input type="hidden" id="mov-sku-id" />
-              <div id="mov-sku-suggestions" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-xl bg-white border border-stone-200 shadow-lg divide-y divide-stone-100"></div>
+              <label for="mov-sku-search" class="block text-xs font-medium text-stone-600 mb-1">Producto / SKU *</label>
+              <input id="mov-sku-select" type="hidden" required />
+              <input
+                id="mov-sku-search"
+                type="text"
+                autocomplete="off"
+                placeholder="Escribe código o nombre del producto..."
+                class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none"
+              />
+              <div
+                id="mov-sku-suggestions"
+                class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-xl bg-white border border-stone-200 shadow-lg divide-y divide-stone-100 text-xs"
+              ></div>
             </div>
 
             <div>
@@ -314,7 +322,7 @@
               </div>
 
               <div>
-                <div class="text-xs text-stone-500">Stock actual disponible</div>
+                <div class="text-xs text-stone-500">Disponible en almacén</div>
                 <div id="mov-rt-stock-base" class="text-2xl font-bold text-stone-900 mt-0.5">0</div>
                 <div id="mov-rt-stock-manip" class="text-xs text-teal-800 mt-0.5">Equivalente: ---</div>
               </div>
@@ -342,6 +350,7 @@
         </form>
       </div>
 
+      <!-- Historial de movimientos -->
       <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <h3 class="text-base font-bold text-stone-900">Historial de Movimientos</h3>
@@ -351,11 +360,13 @@
               <option value="INGRESO">Solo Ingresos</option>
               <option value="EGRESO">Solo Egresos</option>
             </select>
-            <input id="mov-filter-search" type="text" placeholder="Filtrar SKU o producto..." class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 w-48" />
-            <label class="text-[11px] text-stone-500">Desde:</label>
-            <input id="mov-filter-desde" type="date" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900" />
-            <label class="text-[11px] text-stone-500">Hasta:</label>
-            <input id="mov-filter-hasta" type="date" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900" />
+            <input id="mov-filter-search" type="text" placeholder="Filtrar SKU o producto..." class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 w-52" />
+            <div class="flex items-center gap-1.5 text-xs text-stone-500">
+              <span>Desde:</span>
+              <input id="mov-filter-desde" type="date" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900" />
+              <span>Hasta:</span>
+              <input id="mov-filter-hasta" type="date" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900" />
+            </div>
           </div>
         </div>
 
@@ -366,8 +377,7 @@
                 <th class="py-3 px-3">Fecha</th>
                 <th class="py-3 px-3">Tipo</th>
                 <th class="py-3 px-3">SKU / Producto</th>
-                <th class="py-3 px-3 text-right">Movimiento</th>
-                <th class="py-3 px-3 text-right">Cant. Base (`umed`)</th>
+                <th class="py-3 px-3 text-right">Movimiento (Cant. y Unidad)</th>
                 <th class="py-3 px-3 text-right">Valor ($)</th>
               </tr>
             </thead>
@@ -375,6 +385,7 @@
           </table>
         </div>
 
+        <!-- Barra de desplazamiento entre hojas (máx. 30 por hoja) -->
         <div id="mov-pagination" class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600"></div>
       </div>
     </section>
@@ -411,7 +422,7 @@
           <div>
             <h2 class="text-lg font-bold text-stone-900">Consolidado de Stock Actual</h2>
             <p class="text-xs text-stone-500">
-              <span class="text-teal-800 font-semibold">Óptimo</span> ·
+              <span class="text-emerald-700 font-semibold">Óptimo</span> ·
               <span class="text-amber-700 font-semibold">Stock Bajo</span> ·
               <span class="text-rose-700 font-semibold">Quiebre</span>
             </p>
@@ -446,6 +457,7 @@
           </table>
         </div>
 
+        <!-- Barra de desplazamiento entre hojas (máx. 30 por hoja) -->
         <div id="stock-pagination" class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600"></div>
       </div>
     </section>
