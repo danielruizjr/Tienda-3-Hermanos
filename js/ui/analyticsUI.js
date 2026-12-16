@@ -5,6 +5,15 @@ let demandaChartInstance = null;
 let abcChartInstance = null;
 let canalChartInstance = null;
 
+const filterState = {
+  filterDay: "",
+  filterWeek: "",
+  filterMonth: "",
+  filterYear: "",
+  startDate: "",
+  endDate: ""
+};
+
 function destroyCharts() {
   if (demandaChartInstance) {
     demandaChartInstance.destroy();
@@ -41,50 +50,102 @@ export function renderAnalyticsView(productos, movimientos) {
   const container = document.getElementById("view-analytics");
   if (!container) return;
 
-  const windowN = parseInt(document.getElementById("ana-window-n")?.value || "3", 10);
-  const alpha = parseFloat(document.getElementById("ana-alpha")?.value || "0.3");
-
-  const data = computeLogisticsAnalytics(productos, movimientos, {
-    windowN,
-    alpha,
-    startDate: "2026-11-30",
-    endDate: "2026-12-13"
-  });
-
+  const data = computeLogisticsAnalytics(productos, movimientos, filterState);
   const { kpis, series, skuRows } = data;
+
+  const availableDays = [...new Set(
+    movimientos
+      .map((m) => {
+        const d = new Date(m.fecha_movimiento);
+        if (Number.isNaN(d.getTime())) return null;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      })
+      .filter(Boolean)
+  )].sort();
+
+  const availableWeeks = [...new Set(
+    movimientos
+      .map((m) => {
+        const d = new Date(m.fecha_movimiento);
+        if (Number.isNaN(d.getTime())) return null;
+        const oneJan = new Date(d.getFullYear(), 0, 1);
+        const w = Math.ceil((Math.floor((d - oneJan) / 86400000) + oneJan.getDay() + 1) / 7);
+        return `${d.getFullYear()}-W${String(w).padStart(2, "0")}`;
+      })
+      .filter(Boolean)
+  )].sort();
+
+  const availableMonths = [...new Set(availableDays.map((d) => d.slice(0, 7)))].sort();
+  const availableYears = [...new Set(availableDays.map((d) => d.slice(0, 4)))].sort();
 
   container.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-3">
       <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
         ← Dashboard
       </button>
+      <span class="text-xs text-stone-500">Ventana analizada: <strong class="text-stone-800">${kpis.diasAnalizados} día(s)</strong></span>
+    </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <label class="text-stone-500">Ventana PMS (n):</label>
-        <select id="ana-window-n" class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 text-stone-800">
-          <option value="3" ${windowN === 3 ? "selected" : ""}>3 días</option>
-          <option value="5" ${windowN === 5 ? "selected" : ""}>5 días</option>
-          <option value="7" ${windowN === 7 ? "selected" : ""}>7 días</option>
-        </select>
+    <!-- BARRA DE FILTROS DINÁMICOS -->
+    <div class="bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm">
+      <div class="flex flex-wrap items-end gap-3">
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Día</label>
+          <select id="ana-filter-day" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800">
+            <option value="">Todos los días</option>
+            ${availableDays.map((d) => `<option value="${d}" ${filterState.filterDay === d ? "selected" : ""}>${d}</option>`).join("")}
+          </select>
+        </div>
 
-        <label class="text-stone-500 ml-1">Alfa SES (α):</label>
-        <select id="ana-alpha" class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 text-stone-800">
-          <option value="0.2" ${alpha === 0.2 ? "selected" : ""}>0.20</option>
-          <option value="0.3" ${alpha === 0.3 ? "selected" : ""}>0.30</option>
-          <option value="0.5" ${alpha === 0.5 ? "selected" : ""}>0.50</option>
-        </select>
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Semana</label>
+          <select id="ana-filter-week" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800">
+            <option value="">Todas las semanas</option>
+            ${availableWeeks.map((w) => `<option value="${w}" ${filterState.filterWeek === w ? "selected" : ""}>${w}</option>`).join("")}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Mes</label>
+          <select id="ana-filter-month" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800">
+            <option value="">Todos los meses</option>
+            ${availableMonths.map((m) => `<option value="${m}" ${filterState.filterMonth === m ? "selected" : ""}>${m}</option>`).join("")}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Año</label>
+          <select id="ana-filter-year" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800">
+            <option value="">Todos los años</option>
+            ${availableYears.map((y) => `<option value="${y}" ${filterState.filterYear === y ? "selected" : ""}>${y}</option>`).join("")}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Desde</label>
+          <input id="ana-filter-desde" type="date" value="${filterState.startDate}" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-stone-500 mb-1">Hasta</label>
+          <input id="ana-filter-hasta" type="date" value="${filterState.endDate}" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800" />
+        </div>
+
+        <button id="ana-reset-filters" type="button" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium cursor-pointer transition">
+          Limpiar filtros
+        </button>
       </div>
     </div>
 
-    <!-- BLOQUE 1: KPIs LOGÍSTICOS PRINCIPALES -->
+    <!-- BLOQUE 1: KPIs LOGÍSTICOS -->
     <div class="space-y-3">
       <div>
-        <h2 class="text-lg font-bold text-stone-900">1. Indicadores Logísticos Clave (30/11/2026 – 13/12/2026)</h2>
+        <h2 class="text-lg font-bold text-stone-900">1. Indicadores Logísticos Clave</h2>
         <p class="text-xs text-stone-500">Rotación, cobertura, nivel de servicio y valorización de existencias de Tienda 3 Hermanos.</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         ${kpiCard(
-          "Rotación de Inventario (Período)",
+          "Rotación de Inventario",
           `${kpis.rotacionPeriodo.toFixed(2)}x`,
           `Anualizada est.: ${kpis.rotacionAnualizada.toFixed(1)}x / año`,
           "Fórmula: COGS / Inventario Promedio",
@@ -93,7 +154,7 @@ export function renderAnalyticsView(productos, movimientos) {
         ${kpiCard(
           "Cobertura de Inventario",
           `${kpis.coberturaDiasGlobal.toFixed(1)} días`,
-          `Demanda base prom.: ${kpis.demandaPromedioDiariaBase.toFixed(2)} unid/lb por día`,
+          `Demanda base prom.: ${kpis.demandaPromedioDiariaBase.toFixed(2)} / día`,
           "Fórmula: Stock Valorizado / Consumo Diario ($)",
           "text-teal-800"
         )}
@@ -114,15 +175,15 @@ export function renderAnalyticsView(productos, movimientos) {
       </div>
     </div>
 
-    <!-- BLOQUE 2: KPIs FINANCIEROS Y COMERCIALES -->
+    <!-- BLOQUE 2: KPIs FINANCIEROS -->
     <div class="space-y-3">
       <div>
         <h2 class="text-lg font-bold text-stone-900">2. Desempeño Monetario, Márgenes y Canales</h2>
-        <p class="text-xs text-stone-500">Comparativa entre venta base (unidad/lb) y venta por unidad de manipulación (paca, caja, quintal, cubeta, kg).</p>
+        <p class="text-xs text-stone-500">Ventas y márgenes del rango filtrado, comparando unidad base frente a unidad de manipulación.</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         ${kpiCard(
-          "Ventas Totales del Período",
+          "Ventas Totales",
           `$${kpis.totalVentas$.toFixed(2)}`,
           `Base: $${kpis.totalVentasDetalle$.toFixed(2)} · Manip.: $${kpis.totalVentasManip$.toFixed(2)}`,
           "Fórmula: Σ (Cant. Operada × Precio Aplicado)",
@@ -152,22 +213,12 @@ export function renderAnalyticsView(productos, movimientos) {
       </div>
     </div>
 
-    <!-- BLOQUE 3: PRONÓSTICOS Y GRÁFICOS -->
+    <!-- BLOQUE 3: GRÁFICOS -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div class="lg:col-span-8 bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-stone-900">Evolución Diaria de Ventas ($) vs. Pronósticos (PMS y SES)</h3>
-            <p class="text-xs text-stone-500">Picos de volumen los sábados (05/12 y 12/12) y domingos (06/12 y 13/12) por compras semanales.</p>
-          </div>
-          <div class="flex gap-3 text-xs tabular-nums">
-            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
-              Próx. PMS: <strong>$${kpis.pronosticoSiguienteDiaPMS.toFixed(2)}</strong>
-            </span>
-            <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 border border-teal-200">
-              Próx. SES: <strong>$${kpis.pronosticoSiguienteDiaSES.toFixed(2)}</strong>
-            </span>
-          </div>
+        <div>
+          <h3 class="text-base font-bold text-stone-900">Comportamiento de Ventas y Compras ($)</h3>
+          <p class="text-xs text-stone-500">Flujo monetario según los filtros activos.</p>
         </div>
         <div class="h-72">
           <canvas id="chart-demanda-pronostico"></canvas>
@@ -190,12 +241,12 @@ export function renderAnalyticsView(productos, movimientos) {
       </div>
     </div>
 
-    <!-- BLOQUE 4: TABLA DE REPOSICIÓN (ROP) Y ABC -->
+    <!-- BLOQUE 4: STOCK DE SEGURIDAD ANALÍTICO, ROP Y ABC -->
     <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
       <div>
-        <h3 class="text-base font-bold text-stone-900">Control de Reposición (ROP), Stock de Seguridad y Pareto ABC</h3>
+        <h3 class="text-base font-bold text-stone-900">Stock de Seguridad Analítico, Punto de Reorden (ROP) y Pareto ABC</h3>
         <p class="text-xs text-stone-500">
-          ROP = (Demanda Diaria × Lead Time) + Stock de Seguridad · Ordenado por ingresos de venta en el período.
+          Stock de Seguridad calculado analíticamente según variabilidad de demanda y Lead Time · ROP = (Demanda Diaria × Lead Time) + Stock de Seguridad.
         </p>
       </div>
       <div class="overflow-x-auto">
@@ -208,7 +259,7 @@ export function renderAnalyticsView(productos, movimientos) {
               <th class="py-3 px-3 text-right">Stock Actual</th>
               <th class="py-3 px-3 text-right">Dem. Diaria</th>
               <th class="py-3 px-3 text-right">LT (días)</th>
-              <th class="py-3 px-3 text-right">Stock Seg.</th>
+              <th class="py-3 px-3 text-right">Stock Seg. Calc.</th>
               <th class="py-3 px-3 text-right">ROP</th>
               <th class="py-3 px-3 text-right">Ventas ($)</th>
               <th class="py-3 px-3 text-right">Margen ($)</th>
@@ -233,7 +284,7 @@ export function renderAnalyticsView(productos, movimientos) {
                     <td class="py-2.5 px-3 text-right font-semibold ${necesitaPedido ? "text-rose-700" : "text-stone-900"}">${formatQty(r.stock_actual, r.unidad_medida)}</td>
                     <td class="py-2.5 px-3 text-right">${r.demDiaria.toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-right">${r.leadTime}</td>
-                    <td class="py-2.5 px-3 text-right">${formatQty(r.stockSeguridad)}</td>
+                    <td class="py-2.5 px-3 text-right text-amber-800 font-medium">${formatQty(r.stockSeguridad)}</td>
                     <td class="py-2.5 px-3 text-right font-bold text-teal-800">${formatQty(r.rop)}</td>
                     <td class="py-2.5 px-3 text-right font-semibold text-stone-900">$${r.ingresosVenta$.toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-right text-teal-800">$${r.margenSku$.toFixed(2)}</td>
@@ -256,8 +307,29 @@ export function renderAnalyticsView(productos, movimientos) {
     });
   });
 
-  document.getElementById("ana-window-n")?.addEventListener("change", () => renderAnalyticsView(productos, movimientos));
-  document.getElementById("ana-alpha")?.addEventListener("change", () => renderAnalyticsView(productos, movimientos));
+  const bindFilter = (id, key) => {
+    document.getElementById(id)?.addEventListener("change", (e) => {
+      filterState[key] = e.target.value;
+      renderAnalyticsView(productos, movimientos);
+    });
+  };
+
+  bindFilter("ana-filter-day", "filterDay");
+  bindFilter("ana-filter-week", "filterWeek");
+  bindFilter("ana-filter-month", "filterMonth");
+  bindFilter("ana-filter-year", "filterYear");
+  bindFilter("ana-filter-desde", "startDate");
+  bindFilter("ana-filter-hasta", "endDate");
+
+  document.getElementById("ana-reset-filters")?.addEventListener("click", () => {
+    filterState.filterDay = "";
+    filterState.filterWeek = "";
+    filterState.filterMonth = "";
+    filterState.filterYear = "";
+    filterState.startDate = "";
+    filterState.endDate = "";
+    renderAnalyticsView(productos, movimientos);
+  });
 
   destroyCharts();
 
@@ -269,7 +341,7 @@ export function renderAnalyticsView(productos, movimientos) {
         labels: series.serieLabels,
         datasets: [
           {
-            label: "Ventas Diarias ($)",
+            label: "Ventas ($)",
             data: series.serieVentas$,
             borderColor: "#b45309",
             backgroundColor: "rgba(180, 83, 9, 0.12)",
@@ -278,20 +350,12 @@ export function renderAnalyticsView(productos, movimientos) {
             fill: true
           },
           {
-            label: `PMS (n=${windowN})`,
-            data: series.pmsSerie,
+            label: "Compras ($)",
+            data: series.serieCompras$,
             borderColor: "#0f766e",
-            borderDash: [5, 5],
+            backgroundColor: "rgba(15, 118, 110, 0.08)",
             borderWidth: 2,
-            tension: 0.2,
-            fill: false
-          },
-          {
-            label: `SES (α=${alpha})`,
-            data: series.sesSerie,
-            borderColor: "#0369a1",
-            borderWidth: 2,
-            tension: 0.2,
+            tension: 0.25,
             fill: false
           }
         ]
