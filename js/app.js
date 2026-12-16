@@ -2,7 +2,7 @@ import { isSupabaseConnected } from "./config/supabase.js";
 import { fetchProductos, createProducto, updateProducto, deleteProducto, restaurarSimulacion3Hermanos } from "./services/skuService.js";
 import { fetchMovimientos, registrarMovimiento } from "./services/movService.js";
 import { renderSkuTable, fillSkuFormForEdit, resetSkuForm } from "./ui/skuUI.js";
-import { populateMovSkuSelect, updateMovRealtimePanel, renderMovimientosTable } from "./ui/movUI.js";
+import { initMovSkuSearch, populateMovSkuSelect, updateMovRealtimePanel, renderMovimientosTable } from "./ui/movUI.js";
 import { renderStockView } from "./ui/stockUI.js";
 import { renderAnalyticsView } from "./ui/analyticsUI.js";
 
@@ -42,7 +42,7 @@ function openModule(moduleName) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function refreshAllViews() {
+function refreshAllViews(resetPages = false) {
   document.getElementById("dash-total-skus").textContent = state.productos.length;
   document.getElementById("dash-total-movs").textContent = state.movimientos.length;
 
@@ -65,8 +65,8 @@ function refreshAllViews() {
 
   populateMovSkuSelect(state.productos);
   updateMovRealtimePanel(state.productos);
-  renderMovimientosTable(state.movimientos);
-  renderStockView(state.productos, state.movimientos);
+  renderMovimientosTable(state.movimientos, resetPages ? 1 : undefined);
+  renderStockView(state.productos, state.movimientos, resetPages ? 1 : undefined);
   renderAnalyticsView(state.productos, state.movimientos);
 }
 
@@ -75,7 +75,7 @@ async function loadData() {
     const [productos, movimientos] = await Promise.all([fetchProductos(), fetchMovimientos()]);
     state.productos = productos;
     state.movimientos = movimientos;
-    refreshAllViews();
+    refreshAllViews(false);
   } catch (err) {
     notify(`Error al cargar datos: ${err.message}`, "error");
   }
@@ -104,8 +104,7 @@ function bindEvents() {
       costo_unitario: parseFloat(document.getElementById("sku-costo").value),
       precio_venta_unidad: parseFloat(document.getElementById("sku-pvp-unit").value),
       precio_venta_manipulacion: parseFloat(document.getElementById("sku-pvp-manip").value),
-      lead_time_dias: parseInt(document.getElementById("sku-lead-time").value, 10),
-      stock_minimo: parseFloat(document.getElementById("sku-stock-min").value)
+      lead_time_dias: parseInt(document.getElementById("sku-lead-time").value, 10)
     };
 
     try {
@@ -128,26 +127,21 @@ function bindEvents() {
   document.getElementById("btn-sync-seed").addEventListener("click", async () => {
     try {
       await restaurarSimulacion3Hermanos();
-      notify("Se restauraron los 50 SKUs y la simulación del 30/11 al 13/12/2026.", "success");
+      notify("Catálogo y registros actualizados.", "success");
       await loadData();
     } catch (err) {
       notify(err.message, "error");
     }
   });
 
-  document.getElementById("sku-search").addEventListener("input", refreshAllViews);
-  document.getElementById("sku-filter-cat").addEventListener("change", refreshAllViews);
+  document.getElementById("sku-search").addEventListener("input", () => refreshAllViews(false));
+  document.getElementById("sku-filter-cat").addEventListener("change", () => refreshAllViews(false));
+
+  initMovSkuSearch(() => state.productos, () => updateMovRealtimePanel(state.productos));
 
   ["mov-sku-select", "mov-tipo", "mov-unidad-modo", "mov-cantidad"].forEach((id) => {
     document.getElementById(id).addEventListener("input", () => updateMovRealtimePanel(state.productos));
     document.getElementById(id).addEventListener("change", () => updateMovRealtimePanel(state.productos));
-  });
-
-  document.querySelectorAll(".peso-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      document.getElementById("mov-cantidad").value = chip.dataset.qty;
-      updateMovRealtimePanel(state.productos);
-    });
   });
 
   document.getElementById("mov-form").addEventListener("submit", async (e) => {
@@ -155,7 +149,7 @@ function bindEvents() {
     const skuId = document.getElementById("mov-sku-select").value;
     const producto = state.productos.find((p) => p.id === skuId);
     if (!producto) {
-      notify("Selecciona un producto válido.", "error");
+      notify("Selecciona un producto válido de las coincidencias.", "error");
       return;
     }
 
@@ -165,23 +159,27 @@ function bindEvents() {
         tipo: document.getElementById("mov-tipo").value,
         unidadOperada: document.getElementById("mov-unidad-modo").value,
         cantidadOperada: document.getElementById("mov-cantidad").value,
-        referencia: document.getElementById("mov-referencia").value,
         fechaMovimiento: document.getElementById("mov-fecha").value
       });
       notify("Movimiento registrado.", "success");
       document.getElementById("mov-cantidad").value = "";
-      document.getElementById("mov-referencia").value = "";
+      document.getElementById("mov-sku-select").value = "";
+      document.getElementById("mov-sku-search").value = "";
       await loadData();
     } catch (err) {
       notify(err.message || "No se pudo registrar el movimiento.", "error");
     }
   });
 
-  document.getElementById("mov-filter-tipo").addEventListener("change", () => renderMovimientosTable(state.movimientos));
-  document.getElementById("mov-filter-search").addEventListener("input", () => renderMovimientosTable(state.movimientos));
+  ["mov-filter-tipo", "mov-filter-search", "mov-filter-desde", "mov-filter-hasta"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", () => renderMovimientosTable(state.movimientos, 1));
+    document.getElementById(id).addEventListener("change", () => renderMovimientosTable(state.movimientos, 1));
+  });
 
-  document.getElementById("stock-filter-estado").addEventListener("change", () => renderStockView(state.productos, state.movimientos));
-  document.getElementById("stock-filter-search").addEventListener("input", () => renderStockView(state.productos, state.movimientos));
+  ["stock-filter-estado", "stock-filter-search"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", () => renderStockView(state.productos, state.movimientos, 1));
+    document.getElementById(id).addEventListener("change", () => renderStockView(state.productos, state.movimientos, 1));
+  });
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
