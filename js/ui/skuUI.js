@@ -92,7 +92,6 @@ export function fillSkuFormForEdit(p) {
   document.getElementById("sku-pvp-unit").value = p.precio_venta_unidad;
   document.getElementById("sku-pvp-manip").value = p.precio_venta_manipulacion;
   document.getElementById("sku-lead-time").value = p.lead_time_dias;
-  document.getElementById("sku-stock-min").value = p.stock_minimo;
   document.getElementById("btn-submit-sku").textContent = "Actualizar SKU";
   document.getElementById("btn-cancel-edit-sku").classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "smooth" });
