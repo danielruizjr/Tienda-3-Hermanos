@@ -14,7 +14,6 @@
 </head>
 <body class="bg-[#faf8f5] text-stone-800 min-h-screen antialiased selection:bg-amber-200/70 selection:text-stone-900">
 
-  <!-- Encabezado sobrio y amigable -->
   <header class="border-b border-stone-200/90 bg-white/95 backdrop-blur-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
       <div>
@@ -25,17 +24,19 @@
           Sistema de gestión de inventario, movimientos y análisis comercial
         </p>
       </div>
+
+      <span id="db-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200">
+        <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+        Operación Activa
+      </span>
     </div>
   </header>
 
-  <!-- Notificaciones -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-    <!-- ===================================================================== -->
-    <!-- DASHBOARD: SOLO LAS 4 TARJETAS DE NAVEGACIÓN                        -->
-    <!-- ===================================================================== -->
+    <!-- DASHBOARD -->
     <section id="dashboard-view" class="space-y-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <button data-nav="sku" class="dash-card group text-left p-6 rounded-2xl bg-white hover:bg-amber-50/40 border border-stone-200/90 hover:border-amber-400 transition-all cursor-pointer shadow-sm hover:shadow-md">
@@ -64,10 +65,10 @@
           </div>
           <h2 class="text-lg font-bold text-stone-900 group-hover:text-teal-900 transition">Movimientos de Inventario</h2>
           <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
-            Registra ingresos y egresos con disponibilidad en tiempo real y pesos/empaques.
+            Registra ingresos y egresos con disponibilidad en tiempo real y conversión de unidades.
           </p>
           <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
-            <span class="text-stone-500">Movimientos realizados</span>
+            <span class="text-stone-500">Movimientos registrados</span>
             <span id="dash-total-movs" class="font-bold text-teal-800">0</span>
           </div>
         </button>
@@ -84,7 +85,7 @@
             Revisa saldos vigentes, desglose por manipulación, valorización y alertas.
           </p>
           <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
-            <span class="text-stone-500">Alertas / Quiebres de stock</span>
+            <span class="text-stone-500">Alertas / Quiebres</span>
             <span id="dash-alertas-stock" class="font-bold text-sky-800">0</span>
           </div>
         </button>
@@ -98,7 +99,7 @@
           </div>
           <h2 class="text-lg font-bold text-stone-900 group-hover:text-orange-900 transition">Análisis Logístico y KPIs</h2>
           <p class="text-xs text-stone-500 mt-1.5 leading-relaxed">
-            Rotación, cobertura, ROP, pronósticos, clasificación ABC y rentabilidad.
+            Rotación, cobertura, seguridad/ROP, pronósticos, clasificación ABC y rentabilidad.
           </p>
           <div class="mt-5 pt-3.5 border-t border-stone-100 flex items-center justify-between text-xs">
             <span class="text-stone-500">Valor al costo</span>
@@ -108,20 +109,17 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
     <!-- MÓDULO 1: GESTIÓN DE SKU -->
-    <!-- ===================================================================== -->
     <section id="view-sku" class="module-view hidden space-y-6">
       <div class="flex items-center justify-between">
         <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
           ← Dashboard
         </button>
         <button id="btn-sync-seed" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer">
-          Restaurar 50 SKUs y Simulación 30/11–13/12
+          Reiniciar Catálogo Base (50 SKUs)
         </button>
       </div>
 
-      <!-- Registrar / Editar SKU -->
       <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm">
         <div class="flex items-center justify-between gap-3 mb-5">
           <div>
@@ -217,12 +215,7 @@
             <input id="sku-lead-time" type="number" step="1" min="0" required value="2" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
           </div>
 
-          <div>
-            <label class="block text-xs font-medium text-stone-600 mb-1">Stock Mínimo Seguridad (`umed`) *</label>
-            <input id="sku-stock-min" type="number" step="0.0001" min="0" required value="10" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-amber-500 focus:bg-white focus:outline-none" />
-          </div>
-
-          <div class="sm:col-span-2 lg:col-span-3 flex items-end justify-end">
+          <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-end pt-1">
             <button id="btn-submit-sku" type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer shadow-sm">
               Guardar SKU
             </button>
@@ -230,7 +223,6 @@
         </form>
       </div>
 
-      <!-- Catálogo Maestro de Productos -->
       <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 class="text-base font-bold text-stone-900">Catálogo Maestro de Productos</h3>
@@ -264,21 +256,18 @@
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- MÓDULO 2: MOVIMIENTOS DE INVENTARIO                                    -->
-    <!-- ===================================================================== -->
+    <!-- MÓDULO 2: MOVIMIENTOS DE INVENTARIO -->
     <section id="view-movimientos" class="module-view hidden space-y-6">
       <div class="flex items-center justify-between">
         <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
           ← Dashboard
         </button>
-        <span class="text-xs text-stone-500">Período simulado: <strong class="text-stone-700">30/11/2026 – 13/12/2026</strong></span>
       </div>
 
       <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm">
         <div class="mb-5">
           <h2 class="text-lg font-bold text-stone-900">Registrar Movimiento de Inventario</h2>
-          <p class="text-xs text-stone-500">Consulta el stock disponible en tiempo real y opera en unidad base o unidad de manipulación.</p>
+          <p class="text-xs text-stone-500">Escribe el código o nombre del SKU para seleccionar y operar en unidad base o unidad de manipulación.</p>
         </div>
 
         <form id="mov-form" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -296,9 +285,11 @@
               <input id="mov-fecha" type="datetime-local" required class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
             </div>
 
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-stone-600 mb-1">Producto / SKU *</label>
-              <select id="mov-sku-select" required class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none"></select>
+            <div class="sm:col-span-2 relative">
+              <label class="block text-xs font-medium text-stone-600 mb-1">Buscar y Seleccionar SKU *</label>
+              <input id="mov-sku-search" type="text" autocomplete="off" placeholder="Escribe código SKU o nombre del producto..." class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
+              <input type="hidden" id="mov-sku-id" />
+              <div id="mov-sku-suggestions" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-xl bg-white border border-stone-200 shadow-lg divide-y divide-stone-100"></div>
             </div>
 
             <div>
@@ -313,22 +304,6 @@
               <label class="block text-xs font-medium text-stone-600 mb-1">Cantidad *</label>
               <input id="mov-cantidad" type="number" step="0.0001" min="0.0001" required placeholder="Ej. 0.5, 1, 10" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
             </div>
-
-            <div id="mov-peso-shortcuts" class="sm:col-span-2 hidden">
-              <span class="block text-[11px] text-stone-500 mb-1.5">Atajos rápidos en libras (venta al mostrador):</span>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" data-qty="0.25" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">1/4 lb (0.25)</button>
-                <button type="button" data-qty="0.5" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">1/2 lb (0.50)</button>
-                <button type="button" data-qty="0.75" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">3/4 lb (0.75)</button>
-                <button type="button" data-qty="1" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">1 lb (1.00)</button>
-                <button type="button" data-qty="2" class="peso-chip px-2.5 py-1 rounded-lg text-xs bg-stone-100 hover:bg-amber-100 text-stone-700 hover:text-amber-900 border border-stone-200 cursor-pointer">2 lb (2.00)</button>
-              </div>
-            </div>
-
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-stone-600 mb-1">Referencia / Comprobante</label>
-              <input id="mov-referencia" type="text" placeholder="Ej. VTA-3H-001 o CMP-3H-001" class="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:border-teal-500 focus:bg-white focus:outline-none" />
-            </div>
           </div>
 
           <div class="lg:col-span-5 bg-[#faf8f5] border border-stone-200/90 rounded-2xl p-5 flex flex-col justify-between space-y-4">
@@ -339,7 +314,7 @@
               </div>
 
               <div>
-                <div class="text-xs text-stone-500">Disponible en almacén</div>
+                <div class="text-xs text-stone-500">Stock actual disponible</div>
                 <div id="mov-rt-stock-base" class="text-2xl font-bold text-stone-900 mt-0.5">0</div>
                 <div id="mov-rt-stock-manip" class="text-xs text-teal-800 mt-0.5">Equivalente: ---</div>
               </div>
@@ -368,15 +343,19 @@
       </div>
 
       <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <h3 class="text-base font-bold text-stone-900">Historial de Movimientos</h3>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <select id="mov-filter-tipo" class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900">
               <option value="">Todos los tipos</option>
               <option value="INGRESO">Solo Ingresos</option>
               <option value="EGRESO">Solo Egresos</option>
             </select>
-            <input id="mov-filter-search" type="text" placeholder="Filtrar SKU, producto o referencia..." class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 w-60" />
+            <input id="mov-filter-search" type="text" placeholder="Filtrar SKU o producto..." class="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 w-48" />
+            <label class="text-[11px] text-stone-500">Desde:</label>
+            <input id="mov-filter-desde" type="date" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900" />
+            <label class="text-[11px] text-stone-500">Hasta:</label>
+            <input id="mov-filter-hasta" type="date" class="px-2.5 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900" />
           </div>
         </div>
 
@@ -387,21 +366,20 @@
                 <th class="py-3 px-3">Fecha</th>
                 <th class="py-3 px-3">Tipo</th>
                 <th class="py-3 px-3">SKU / Producto</th>
-                <th class="py-3 px-3 text-right">Cant. Operada</th>
+                <th class="py-3 px-3 text-right">Movimiento</th>
                 <th class="py-3 px-3 text-right">Cant. Base (`umed`)</th>
                 <th class="py-3 px-3 text-right">Valor ($)</th>
-                <th class="py-3 px-3">Referencia</th>
               </tr>
             </thead>
             <tbody id="mov-table-body" class="divide-y divide-stone-100 text-stone-700"></tbody>
           </table>
         </div>
+
+        <div id="mov-pagination" class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600"></div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- MÓDULO 3: CONSULTA DE STOCK ACTUAL                                    -->
-    <!-- ===================================================================== -->
+    <!-- MÓDULO 3: CONSULTA DE STOCK ACTUAL -->
     <section id="view-stock" class="module-view hidden space-y-6">
       <div class="flex items-center justify-between">
         <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
@@ -433,7 +411,7 @@
           <div>
             <h2 class="text-lg font-bold text-stone-900">Consolidado de Stock Actual</h2>
             <p class="text-xs text-stone-500">
-              <span class="text-emerald-700 font-semibold">Óptimo</span> ·
+              <span class="text-teal-800 font-semibold">Óptimo</span> ·
               <span class="text-amber-700 font-semibold">Stock Bajo</span> ·
               <span class="text-rose-700 font-semibold">Quiebre</span>
             </p>
@@ -456,7 +434,6 @@
                 <th class="py-3 px-3">Estado</th>
                 <th class="py-3 px-3">SKU</th>
                 <th class="py-3 px-3">Producto</th>
-                <th class="py-3 px-3 text-right">Stock Inicial</th>
                 <th class="py-3 px-3 text-right">Ingresos</th>
                 <th class="py-3 px-3 text-right">Egresos</th>
                 <th class="py-3 px-3 text-right">Stock Actual</th>
@@ -468,27 +445,13 @@
             <tbody id="stock-table-body" class="divide-y divide-stone-100 text-stone-700"></tbody>
           </table>
         </div>
+
+        <div id="stock-pagination" class="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600"></div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- MÓDULO 4: ANÁLISIS LOGÍSTICO Y KPIs                                    -->
-    <!-- ===================================================================== -->
-    <section id="view-analytics" class="module-view hidden space-y-6">
-      <div class="flex items-center justify-between">
-        <button type="button" class="btn-back-dashboard inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 shadow-sm transition cursor-pointer">
-          ← Dashboard
-        </button>
-        <span class="text-xs text-stone-500">Base analítica: 14 días (30/11/2026 – 13/12/2026)</span>
-      </div>
-
-      <div class="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-sm">
-        <h2 class="text-lg font-bold text-stone-900">Análisis Logístico, Pronósticos y KPIs Financieros</h2>
-        <p class="text-xs text-stone-500 mt-1">
-          Listo para integrar el motor matemático completo con los datos simulados de las dos semanas de Tienda 3 Hermanos.
-        </p>
-      </div>
-    </section>
+    <!-- MÓDULO 4: ANÁLISIS LOGÍSTICO Y KPIs -->
+    <section id="view-analytics" class="module-view hidden space-y-6"></section>
 
   </main>
 
