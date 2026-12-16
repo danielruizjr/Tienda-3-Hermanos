@@ -1,7 +1,7 @@
 import { supabaseClient, isSupabaseConnected } from "../config/supabase.js";
 
-const LOCAL_MOV_KEY = "tienda3h_movimientos_v1";
-const LOCAL_SKU_KEY = "tienda3h_productos_v1";
+const LOCAL_MOV_KEY = "tienda3h_movimientos_v2";
+const LOCAL_SKU_KEY = "tienda3h_productos_v2";
 
 function getLocalMovs() {
   const raw = localStorage.getItem(LOCAL_MOV_KEY);
@@ -79,15 +79,17 @@ export async function registrarMovimiento({
     throw new Error("La cantidad debe ser mayor a cero.");
   }
 
-  const cantidadBase = unidadNormalizada === "MANIPULACION"
-    ? Number((cantOp * factor).toFixed(4))
-    : Number(cantOp.toFixed(4));
+  const cantidadBase =
+    unidadNormalizada === "MANIPULACION"
+      ? Number((cantOp * factor).toFixed(4))
+      : Number(cantOp.toFixed(4));
 
   let precioAplicado = 0;
   if (tipoNormalizado === "EGRESO") {
-    precioAplicado = unidadNormalizada === "MANIPULACION"
-      ? Number(producto.precio_venta_manipulacion || 0)
-      : Number(producto.precio_venta_unidad || 0);
+    precioAplicado =
+      unidadNormalizada === "MANIPULACION"
+        ? Number(producto.precio_venta_manipulacion || 0)
+        : Number(producto.precio_venta_unidad || 0);
   } else {
     precioAplicado = Number(producto.costo_unitario || 0);
   }
@@ -130,9 +132,10 @@ export async function registrarMovimiento({
     throw new Error("El producto no se encontró en el inventario.");
   }
 
-  const nuevoStock = tipoNormalizado === "EGRESO"
-    ? Number((Number(skus[idx].stock_actual || 0) - cantidadBase).toFixed(4))
-    : Number((Number(skus[idx].stock_actual || 0) + cantidadBase).toFixed(4));
+  const nuevoStock =
+    tipoNormalizado === "EGRESO"
+      ? Number((Number(skus[idx].stock_actual || 0) - cantidadBase).toFixed(4))
+      : Number((Number(skus[idx].stock_actual || 0) + cantidadBase).toFixed(4));
 
   skus[idx] = {
     ...skus[idx],
