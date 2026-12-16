@@ -60,7 +60,6 @@ export async function registrarMovimiento({
   tipo,
   unidadOperada,
   cantidadOperada,
-  referencia,
   fechaMovimiento
 }) {
   if (!producto || !producto.id) {
@@ -80,12 +79,10 @@ export async function registrarMovimiento({
     throw new Error("La cantidad debe ser mayor a cero.");
   }
 
-  // Convertir cantidad operada a unidad base (umed: unidad o lb)
   const cantidadBase = unidadNormalizada === "MANIPULACION"
     ? Number((cantOp * factor).toFixed(4))
     : Number(cantOp.toFixed(4));
 
-  // Determinar precio/costo unitario según tipo y unidad operada
   let precioAplicado = 0;
   if (tipoNormalizado === "EGRESO") {
     precioAplicado = unidadNormalizada === "MANIPULACION"
@@ -112,7 +109,6 @@ export async function registrarMovimiento({
     cantidad_base: cantidadBase,
     precio_unitario_aplicado: Number(precioAplicado.toFixed(4)),
     valor_total_movimiento: valorTotal,
-    referencia: referencia?.trim() || null,
     fecha_movimiento: fechaMovimiento
       ? new Date(fechaMovimiento).toISOString()
       : new Date().toISOString()
