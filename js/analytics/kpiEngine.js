@@ -1,108 +1,88 @@
-function parseLocalDate(isoString) {
+function toDayKey(isoString) {
   const d = new Date(isoString);
-  if (Number.isNaN(d.getTime())) return null;
-  return d;
-}
-
-function toDayKey(dateObj) {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const d = String(dateObj.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function getWeekNumber(dateObj) {
-  const oneJan = new Date(dateObj.getFullYear(), 0, 1);
-  const diffDays = Math.floor((dateObj - oneJan) / 86400000);
-  return Math.ceil((diffDays + oneJan.getDay() + 1) / 7);
+  if (Number.isNaN(d.getTime())) return "2026-12-01";
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function generateDateRange(startStr, endStr) {
   const dates = [];
-  if (!startStr || !endStr) return dates;
   const curr = new Date(`${startStr}T00:00:00`);
   const end = new Date(`${endStr}T00:00:00`);
   if (Number.isNaN(curr.getTime()) || Number.isNaN(end.getTime()) || curr > end) {
-    return [startStr || "2026-12-13"];
+    return ["2026-12-13"];
   }
   while (curr <= end) {
-    dates.push(toDayKey(curr));
+    const y = curr.getFullYear();
+    const m = String(curr.getMonth() + 1).padStart(2, "0");
+    const d = String(curr.getDate()).padStart(2, "0");
+    dates.push(`${y}-${m}-${d}`);
     curr.setDate(curr.getDate() + 1);
   }
   return dates;
 }
 
+export function resolvePeriodRange(periodType = "SEMANA", referenceDateStr = "2026-12-13", customStart = "", customEnd = "") {
+  if (periodType === "RANGO" && customStart && customEnd) {
+    return { startDate: customStart, endDate: customEnd };
+  }
+
+  const ref = new Date(`${referenceDateStr || "2026-12-13"}T00:00:00`);
+  const safeRef = Number.isNaN(ref.getTime()) ? new Date("2026-12-13T00:00:00") : ref;
+  const fmt = (dt) =>
+    `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+
+  if (periodType === "DIA") {
+    const s = fmt(safeRef);
+    return { startDate: s, endDate: s };
+  }
+
+  if (periodType === "SEMANA") {
+    const dayOfWeek = (safeRef.getDay() + 6) % 7; // Lunes = 0, Domingo = 6
+    const monday = new Date(safeRef);
+    monday.setDate(safeRef.getDate() - dayOfWeek);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    return { startDate: fmt(monday), endDate: fmt(sunday) };
+  }
+
+  if (periodType === "MES") {
+    const first = new Date(safeRef.getFullYear(), safeRef.getMonth(), 1);
+    const last = new Date(safeRef.getFullYear(), safeRef.getMonth() + 1, 0);
+    return { startDate: fmt(first), endDate: fmt(last) };
+  }
+
+  if (periodType === "ANO") {
+    const first = new Date(safeRef.getFullYear(), 0, 1);
+    const last = new Date(safeRef.getFullYear(), 11, 31);
+    return { startDate: fmt(first), endDate: fmt(last) };
+  }
+
+  return { startDate: "2026-11-30", endDate: "2026-12-13" };
+}
+
 export function computeLogisticsAnalytics(
   productos,
   movimientos,
-  {
-    filterDay = "",
-    filterWeek = "",
-    filterMonth = "",
-    filterYear = "",
-    startDate = "",
-    endDate = ""
-  } = {}
+  { windowN = 3, alpha = 0.3, startDate = "2026-12-07", endDate = "2026-12-13" } = {}
 ) {
-  const skuMap = new Map(productos.map((p) => [p.id, p]));
-
-  const filteredMovs = movimientos.filter((m) => {
-    const d = parseLocalDate(m.fecha_movimiento);
-    if (!d) return false;
-    const dayKey = toDayKey(d);
-    const weekKey = `${d.getFullYear()}-W${String(getWeekNumber(d)).padStart(2, "0")}`;
-    const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    const yearKey = String(d.getFullYear());
-
-    if (filterDay && dayKey !== filterDay) return false;
-    if (filterWeek && weekKey !== filterWeek) return false;
-    if (filterMonth && monthKey !== filterMonth) return false;
-    if (filterYear && yearKey !== filterYear) return false;
-    if (startDate && dayKey < startDate) return false;
-    if (endDate && dayKey > endDate) return false;
-    return true;
-  });
-
-  const allDates = movimientos
-    .map((m) => parseLocalDate(m.fecha_movimiento))
-    .filter(Boolean)
-    .map(toDayKey)
-    .sort();
-
-  const minAvailableDay = allDates[0] || "2026-11-30";
-  const maxAvailableDay = allDates[allDates.length - 1] || "2026-12-13";
-
-  let effectiveStart = startDate || minAvailableDay;
-  let effectiveEnd = endDate || maxAvailableDay;
-
-  if (filterDay) {
-    effectiveStart = filterDay;
-    effectiveEnd = filterDay;
-  } else if (filterMonth) {
-    const [yy, mm] = filterMonth.split("-");
-    const lastDay = new Date(Number(yy), Number(mm), 0).getDate();
-    effectiveStart = `${yy}-${mm}-01`;
-    effectiveEnd = `${yy}-${mm}-${String(lastDay).padStart(2, "0")}`;
-  } else if (filterYear) {
-    effectiveStart = `${filterYear}-01-01`;
-    effectiveEnd = `${filterYear}-12-31`;
-  }
-
-  const rangeDates = filterWeek
-    ? [...new Set(filteredMovs.map((m) => toDayKey(parseLocalDate(m.fecha_movimiento))).filter(Boolean))].sort()
-    : generateDateRange(effectiveStart, effectiveEnd);
-
-  const days = rangeDates.length ? rangeDates : [maxAvailableDay];
+  const days = generateDateRange(startDate, endDate);
+  const daySet = new Set(days);
   const numDays = Math.max(1, days.length);
 
-  const egresos = filteredMovs.filter((m) => m.tipo === "EGRESO");
-  const ingresos = filteredMovs.filter((m) => m.tipo === "INGRESO");
+  const movsInRange = movimientos.filter((m) => daySet.has(toDayKey(m.fecha_movimiento)));
+  const egresos = movsInRange.filter((m) => m.tipo === "EGRESO");
+  const ingresos = movsInRange.filter((m) => m.tipo === "INGRESO");
+
+  const skuMap = new Map(productos.map((p) => [p.id, p]));
 
   let valorInventarioCosto = 0;
   let valorInventarioPvpDetalle = 0;
+  let valorInventarioPvpManip = 0;
   let valorStockInicialCosto = 0;
   let skusEnQuiebre = 0;
-  let skusEnAlerta = 0;
 
   const statsBySku = new Map();
   for (const p of productos) {
@@ -110,13 +90,19 @@ export function computeLogisticsAnalytics(
     const stockInicial = Number(p.stock_inicial || 0);
     const costoUnit = Number(p.costo_unitario || 0);
     const pvpUnit = Number(p.precio_venta_unidad || 0);
+    const factor = Number(p.factor_conversion || 1);
+    const pvpManip = Number(p.precio_venta_manipulacion || 0);
 
-    valorInventarioCosto += stockActual * costoUnit;
-    valorInventarioPvpDetalle += stockActual * pvpUnit;
+    const valCosto = stockActual * costoUnit;
+    const valPvp = stockActual * pvpUnit;
+    const valManipEquiv = factor > 0 ? (stockActual / factor) * pvpManip : valPvp;
+
+    valorInventarioCosto += valCosto;
+    valorInventarioPvpDetalle += valPvp;
+    valorInventarioPvpManip += valManipEquiv;
     valorStockInicialCosto += stockInicial * costoUnit;
 
     if (stockActual <= 0) skusEnQuiebre++;
-    if (stockActual <= Number(p.stock_minimo || 0)) skusEnAlerta++;
 
     statsBySku.set(p.id, {
       producto: p,
@@ -125,7 +111,8 @@ export function computeLogisticsAnalytics(
       cogs$: 0,
       compras$: 0,
       egresosVentaDetalle$: 0,
-      egresosVentaManip$: 0
+      egresosVentaManip$: 0,
+      numEgresos: 0
     });
   }
 
@@ -145,8 +132,7 @@ export function computeLogisticsAnalytics(
     const valorMov = Number(m.valor_total_movimiento || 0);
     const costoUnit = Number(p?.costo_unitario || 0);
     const cogsMov = cantBase * costoUnit;
-    const dObj = parseLocalDate(m.fecha_movimiento);
-    const dayKey = dObj ? toDayKey(dObj) : "";
+    const dayKey = toDayKey(m.fecha_movimiento);
 
     totalVentas$ += valorMov;
     totalCogs$ += cogsMov;
@@ -167,6 +153,7 @@ export function computeLogisticsAnalytics(
       entry.unidadesVendidasBase += cantBase;
       entry.ingresosVenta$ += valorMov;
       entry.cogs$ += cogsMov;
+      entry.numEgresos += 1;
       if (m.unidad_operada === "MANIPULACION") {
         entry.egresosVentaManip$ += valorMov;
       } else {
@@ -177,8 +164,7 @@ export function computeLogisticsAnalytics(
 
   for (const m of ingresos) {
     const valorMov = Number(m.valor_total_movimiento || 0);
-    const dObj = parseLocalDate(m.fecha_movimiento);
-    const dayKey = dObj ? toDayKey(dObj) : "";
+    const dayKey = toDayKey(m.fecha_movimiento);
     totalCompras$ += valorMov;
 
     if (dailyPurchases$.has(dayKey)) {
@@ -197,8 +183,8 @@ export function computeLogisticsAnalytics(
 
   const demandaPromedioDiariaBase = totalUnidadesVendidasBase / numDays;
   const ventaPromedioDiaria$ = totalVentas$ / numDays;
-  const consumoDiarioCosto$ = totalCogs$ / numDays;
-  const coberturaDiasGlobal = consumoDiarioCosto$ > 0 ? valorInventarioCosto / consumoDiarioCosto$ : 0;
+  const coberturaDiasGlobal =
+    totalCogs$ / numDays > 0 ? valorInventarioCosto / (totalCogs$ / numDays) : 0;
 
   const totalSkus = Math.max(1, productos.length);
   const nivelServicioPct = ((productos.length - skusEnQuiebre) / totalSkus) * 100;
@@ -216,14 +202,14 @@ export function computeLogisticsAnalytics(
   const serieVentas$ = days.map((d) => Number((dailySales$.get(d) || 0).toFixed(2)));
   const serieCompras$ = days.map((d) => Number((dailyPurchases$.get(d) || 0).toFixed(2)));
 
-  // Pronóstico base interno (PMS 3 días y SES alfa 0.30) sin controles manuales en pantalla
-  const n = Math.min(3, serieVentas$.length);
-  const a = 0.3;
+  const n = Math.max(1, Math.min(Number(windowN) || 3, serieVentas$.length));
+  const a = Math.max(0.05, Math.min(Number(alpha) || 0.3, 0.95));
 
   const pmsSerie = serieVentas$.map((_, idx) => {
     if (idx + 1 < n) return null;
     const slice = serieVentas$.slice(idx + 1 - n, idx + 1);
-    return Number((slice.reduce((acc, v) => acc + v, 0) / n).toFixed(2));
+    const avg = slice.reduce((acc, v) => acc + v, 0) / n;
+    return Number(avg.toFixed(2));
   });
 
   const sesSerie = [];
@@ -247,17 +233,22 @@ export function computeLogisticsAnalytics(
       ? Number((a * serieVentas$[serieVentas$.length - 1] + (1 - a) * (sesSerie[sesSerie.length - 1] ?? 0)).toFixed(2))
       : Number(ventaPromedioDiaria$.toFixed(2));
 
-  // Cálculo analítico de Stock de Seguridad y ROP por SKU
+  // Stock de Seguridad calculado analíticamente por SKU (Z = 1.65, demanda y lead time)
+  let skusEnAlerta = 0;
   const skuAnalyticsRows = [...statsBySku.values()].map((item) => {
     const p = item.producto;
-    const leadTime = Number(p.lead_time_dias || 1);
+    const leadTime = Math.max(1, Number(p.lead_time_dias || 1));
     const stockActual = Number(p.stock_actual || 0);
     const demDiaria = item.unidadesVendidasBase / numDays;
 
-    // Stock de Seguridad calculado analíticamente (Z = 1.65, variabilidad de demanda y lead time)
-    const sigmaDemanda = Math.max(0.25, demDiaria * 0.45);
-    const stockSeguridad = Number((1.65 * sigmaDemanda * Math.sqrt(Math.max(1, leadTime))).toFixed(2));
+    const ssEstadistico = 1.65 * Math.sqrt(Math.max(0.05, demDiaria)) * Math.sqrt(leadTime);
+    const stockSeguridad = Number(ssEstadistico.toFixed(2));
     const rop = Number((demDiaria * leadTime + stockSeguridad).toFixed(2));
+
+    if (stockActual > 0 && stockActual <= stockSeguridad) {
+      skusEnAlerta++;
+    }
+
     const margenSku$ = item.ingresosVenta$ - item.cogs$;
 
     return {
@@ -268,11 +259,14 @@ export function computeLogisticsAnalytics(
       unidad_medida: p.unidad_medida,
       unidad_manipulacion: p.unidad_manipulacion,
       stock_actual: stockActual,
-      demDiaria: Number(demDiaria.toFixed(2)),
+      unidadesVendidasBase: Number(item.unidadesVendidasBase.toFixed(4)),
+      demDiaria: Number(demDiaria.toFixed(4)),
       leadTime,
       stockSeguridad,
       rop,
       ingresosVenta$: Number(item.ingresosVenta$.toFixed(2)),
+      egresosVentaDetalle$: Number(item.egresosVentaDetalle$.toFixed(2)),
+      egresosVentaManip$: Number(item.egresosVentaManip$.toFixed(2)),
       cogs$: Number(item.cogs$.toFixed(2)),
       margenSku$: Number(margenSku$.toFixed(2)),
       clasificacionABC: "C",
@@ -306,9 +300,11 @@ export function computeLogisticsAnalytics(
   }
 
   return {
+    range: { startDate, endDate, numDays },
     kpis: {
       valorInventarioCosto,
       valorInventarioPvpDetalle,
+      valorInventarioPvpManip,
       utilidadPotencialStock$,
       rotacionPeriodo,
       rotacionAnualizada,
@@ -331,8 +327,7 @@ export function computeLogisticsAnalytics(
       pronosticoSiguienteDiaSES,
       countA,
       countB,
-      countC,
-      diasAnalizados: numDays
+      countC
     },
     series: {
       serieLabels,
